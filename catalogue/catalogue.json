@@ -237,6 +237,8 @@
           "shealth-samsung-account-absent",
           "shealth-knox-absent",
           "shealth-capability-gates-v72",
+          "shealth-region-network-country",
+          "shealth-region-country-lookup",
           "shealth-shm-providers",
           "shealth-launcher-badge",
           "shealth-oobe-local",
@@ -3292,6 +3294,171 @@
         }
       ]
     },
+    "shealth-region-network-country": {
+      "families": [
+        "shealth-phone"
+      ],
+      "title": "Region network country",
+      "description": "SHEALTH#NetworkUtils (Common_mcc): the CC getter (the method that reads Common_mcc and logs \"getCountryCode, wrong cc from featureManager\") -> \"us\", the MCC getter (the Common_mcc method returning the cached MCC field) -> \"310\", and the SIM refresh (getSimOperator/getSimCountryIso, \"Fail to get getSimInfo()\") -> return-void, so inserting a SIM cannot re-fill the cached country/MCC from the card and send the fitness page down the CN branch",
+      "optional": true,
+      "ops": [
+        {
+          "op": "setMethodBody",
+          "sigRegex": "public static \\w+\\(\\)Ljava/lang/String;",
+          "bodyAll": [
+            "\"Common_mcc\"",
+            "\"getCountryCode, wrong cc from featureManager"
+          ],
+          "body": [
+            "    .locals 1",
+            "",
+            "    const-string v0, \"us\"",
+            "",
+            "    return-object v0"
+          ],
+          "expect": 1
+        },
+        {
+          "op": "setMethodBody",
+          "sigRegex": "public static \\w+\\(\\)Ljava/lang/String;",
+          "bodyAll": [
+            "\"Common_mcc\"",
+            "Lnho;->b"
+          ],
+          "body": [
+            "    .locals 1",
+            "",
+            "    const-string v0, \"310\"",
+            "",
+            "    return-object v0"
+          ],
+          "expect": 1
+        },
+        {
+          "op": "setMethodBody",
+          "sigRegex": "public static \\w+\\(\\)V",
+          "bodyAll": [
+            "getSimOperator",
+            "getSimCountryIso",
+            "\"Fail to get getSimInfo"
+          ],
+          "body": [
+            "    .locals 0",
+            "",
+            "    return-void"
+          ],
+          "expect": 1
+        }
+      ]
+    },
+    "shealth-region-country-lookup": {
+      "families": [
+        "shealth-phone"
+      ],
+      "title": "Region country lookup",
+      "description": "CountryLookup.getAccountCountryCode/getCountryCode/getCountryIso, the SHEALTH#CSCUtils country getter (Common_csc), the PHD CSCUtils.getCountryCode() and the Social isBlockedCountry check (getNetworkCountryIso) -> \"US\" / false, so the account/SIM/CSC country no longer drives region gating. SalesCode is untouched: with no SIM on a CN handset fitness still shows, so it is not the cause",
+      "optional": true,
+      "ops": [
+        {
+          "op": "setMethodBody",
+          "fileRegex": "/CountryLookup\\.smali$",
+          "sigRegex": "public static getAccountCountryCode\\(Landroid/content/Context;\\)Ljava/lang/String;",
+          "bodyAll": [
+            "\"samsung_account_country_code\"",
+            "\"Country code from FeatureManager"
+          ],
+          "body": [
+            "    .locals 1",
+            "",
+            "    const-string v0, \"US\"",
+            "",
+            "    return-object v0"
+          ],
+          "expect": 1
+        },
+        {
+          "op": "setMethodBody",
+          "fileRegex": "/CountryLookup\\.smali$",
+          "sigRegex": "public static getCountryCode\\(Landroid/content/Context;\\)Ljava/lang/String;",
+          "bodyAll": [
+            "getSimCountryIso",
+            "sCountryCode"
+          ],
+          "body": [
+            "    .locals 1",
+            "",
+            "    const-string v0, \"US\"",
+            "",
+            "    return-object v0"
+          ],
+          "expect": 1
+        },
+        {
+          "op": "setMethodBody",
+          "fileRegex": "/CountryLookup\\.smali$",
+          "sigRegex": "public static getCountryIso\\(\\)Ljava/lang/String;",
+          "bodyAll": [
+            "SamsungCountryFeature"
+          ],
+          "body": [
+            "    .locals 1",
+            "",
+            "    const-string v0, \"US\"",
+            "",
+            "    return-object v0"
+          ],
+          "expect": 1
+        },
+        {
+          "op": "setMethodBody",
+          "sigRegex": "public static \\w+\\(Landroid/content/Context;\\)Ljava/lang/String;",
+          "bodyAll": [
+            "\"Common_csc\"",
+            "\"getCountryCode(), cscByFeatureManager"
+          ],
+          "body": [
+            "    .locals 1",
+            "",
+            "    const-string v0, \"US\"",
+            "",
+            "    return-object v0"
+          ],
+          "expect": 1
+        },
+        {
+          "op": "setMethodBody",
+          "sigRegex": "public final getCountryCode\\(\\)Ljava/lang/String;",
+          "bodyAll": [
+            "\"Common_csc\"",
+            "\"getCountryCode(), cscByFeatureManager"
+          ],
+          "body": [
+            "    .locals 1",
+            "",
+            "    const-string v0, \"US\"",
+            "",
+            "    return-object v0"
+          ],
+          "expect": 1
+        },
+        {
+          "op": "setMethodBody",
+          "sigRegex": "public static \\w+\\(Lcom/samsung/android/app/shealth/social/togetherbase/constants/SocialConstant\\$BlockType;\\)Z",
+          "bodyAll": [
+            "\"SHEALTH#SOCIAL#SocialUtil\"",
+            "getNetworkCountryIso"
+          ],
+          "body": [
+            "    .locals 1",
+            "",
+            "    const/4 v0, 0x0",
+            "",
+            "    return v0"
+          ],
+          "expect": 1
+        }
+      ]
+    },
     "shealth-shm-providers": {
       "families": [
         "shealth-phone"
@@ -4320,6 +4487,8 @@
       "pattern.shealth-knox-absent.description": "Sets up the data key with the Android key store on Samsung phones too, like on other phones, because Knox does not accept this copy.",
       "pattern.shealth-capability-gates.description": "Turns on Vitals, Training load and the fitness index, which otherwise require a Galaxy Watch8 or Ultra. They are computed on the phone from your synced history.",
       "pattern.shealth-capability-gates-v72.description": "Turns on Vitals, Training load and the fitness index, which otherwise require a Galaxy Watch8 or Ultra. They are computed on the phone from your synced history.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
       "pattern.shealth-shm-providers.description": "Connects Samsung Health+ to the patched Health Monitor so the sleep apnea card and the blood pressure status reach it.",
       "pattern.shealth-launcher-badge.description": "Adds a small LibreWrist badge to the app icon so you can tell it apart from the original.",
       "pattern.shm-home-tabs-fallback.description": "Shows blood pressure and ECG on the home screen when the country is on no feature list, instead of closing.",
@@ -4479,7 +4648,9 @@
       "pattern.shm-ihrn-countries.description": "يفعّل إشعارات عدم انتظام ضربات القلب في الدول التي تقدّم فيها Samsung تخطيط القلب بدونها، باستخدام الإصدار الأحدث من تخطيط القلب.",
       "pattern.shm-bp-worldwide.description": "يعرض ضغط الدم في كل الدول، بما فيها الدول التي لا تقدّمه فيها Samsung.",
       "pattern.shm-provider-callers.description": "يشارك حالة انقطاع النفس أثناء النوم وضغط الدم مع Samsung Health+، وليس مع تطبيق Samsung Health الأصلي فقط.",
-      "grant.why.battery_shm_watch": "تشغيل فحوصات النظم غير المنتظم في الخلفية دون إشعار دائم."
+      "grant.why.battery_shm_watch": "تشغيل فحوصات النظم غير المنتظم في الخلفية دون إشعار دائم.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "de": {
       "app.health-monitor.summary": "Erstellt gepatchte Samsung-Health-Monitor-Apps für Smartphone und Uhr (EKG, Blutdruck und weitere Uhrensensoren). Ausschalten, um sie wegzulassen.",
@@ -4604,7 +4775,9 @@
       "pattern.shm-ihrn-countries.description": "Aktiviert Benachrichtigungen über unregelmäßigen Herzrhythmus in Ländern, in denen Samsung EKG ohne sie anbietet, mit der neueren EKG-Version.",
       "pattern.shm-bp-worldwide.description": "Zeigt den Blutdruck in jedem Land an, auch dort, wo Samsung ihn nicht anbietet.",
       "pattern.shm-provider-callers.description": "Teilt den Schlafapnoe- und Blutdruckstatus mit Samsung Health+, nicht nur mit dem originalen Samsung Health.",
-      "grant.why.battery_shm_watch": "Die Prüfungen auf unregelmäßigen Herzrhythmus im Hintergrund ohne dauerhafte Benachrichtigung ausführen."
+      "grant.why.battery_shm_watch": "Die Prüfungen auf unregelmäßigen Herzrhythmus im Hintergrund ohne dauerhafte Benachrichtigung ausführen.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "es": {
       "app.health-monitor.summary": "Crea copias parcheadas de Samsung Health Monitor para el teléfono y el reloj (ECG, presión arterial y otros sensores del reloj). Desactívalo para omitirlas.",
@@ -4729,7 +4902,9 @@
       "pattern.shm-ihrn-countries.description": "Activa las notificaciones de ritmo cardíaco irregular en los países donde Samsung ofrece el ECG sin ellas, usando la versión más reciente del ECG.",
       "pattern.shm-bp-worldwide.description": "Muestra la presión arterial en todos los países, incluidos aquellos donde Samsung no la ofrece.",
       "pattern.shm-provider-callers.description": "Comparte el estado de la apnea del sueño y de la presión arterial con Samsung Health+, no solo con el Samsung Health original.",
-      "grant.why.battery_shm_watch": "Ejecutar las comprobaciones de ritmo irregular en segundo plano sin una notificación permanente."
+      "grant.why.battery_shm_watch": "Ejecutar las comprobaciones de ritmo irregular en segundo plano sin una notificación permanente.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "fr": {
       "app.health-monitor.summary": "Crée des copies modifiées de Samsung Health Monitor pour le téléphone et la montre (ECG, tension artérielle et autres capteurs de la montre). Désactivez pour les ignorer.",
@@ -4854,7 +5029,9 @@
       "pattern.shm-ihrn-countries.description": "Active les notifications de rythme cardiaque irrégulier dans les pays où Samsung propose l'ECG sans elles, avec la version la plus récente de l'ECG.",
       "pattern.shm-bp-worldwide.description": "Affiche la tension artérielle dans tous les pays, y compris ceux où Samsung ne la propose pas.",
       "pattern.shm-provider-callers.description": "Partage l'état de l'apnée du sommeil et de la tension artérielle avec Samsung Health+, pas seulement avec le Samsung Health d'origine.",
-      "grant.why.battery_shm_watch": "Exécuter les contrôles du rythme irrégulier en arrière-plan sans notification permanente."
+      "grant.why.battery_shm_watch": "Exécuter les contrôles du rythme irrégulier en arrière-plan sans notification permanente.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "hi": {
       "app.health-monitor.summary": "फ़ोन और घड़ी के लिए Samsung Health Monitor की पैच की गई कॉपियाँ बनाता है (ECG, रक्तचाप और घड़ी के अन्य सेंसर)। इन्हें छोड़ने के लिए बंद करें।",
@@ -4979,7 +5156,9 @@
       "pattern.shm-ihrn-countries.description": "उन देशों में अनियमित हृदय गति की सूचनाएँ चालू करता है जहाँ Samsung इनके बिना ईसीजी देता है, ईसीजी के नए संस्करण का उपयोग करके।",
       "pattern.shm-bp-worldwide.description": "हर देश में ब्लड प्रेशर दिखाता है, उन देशों में भी जहाँ Samsung इसे नहीं देता।",
       "pattern.shm-provider-callers.description": "स्लीप एप्निया और ब्लड प्रेशर की स्थिति Samsung Health+ के साथ साझा करता है, सिर्फ़ मूल Samsung Health के साथ नहीं।",
-      "grant.why.battery_shm_watch": "अनियमित लय की जाँच बिना स्थायी सूचना के बैकग्राउंड में चलाएँ।"
+      "grant.why.battery_shm_watch": "अनियमित लय की जाँच बिना स्थायी सूचना के बैकग्राउंड में चलाएँ।",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "id": {
       "app.health-monitor.summary": "Membuat salinan Samsung Health Monitor yang dipatch untuk ponsel dan jam (EKG, tekanan darah, dan sensor jam lainnya). Matikan untuk melewatkannya.",
@@ -5104,7 +5283,9 @@
       "pattern.shm-ihrn-countries.description": "Mengaktifkan notifikasi irama jantung tidak teratur di negara tempat Samsung menyediakan EKG tanpa fitur itu, menggunakan versi EKG yang lebih baru.",
       "pattern.shm-bp-worldwide.description": "Menampilkan tekanan darah di semua negara, termasuk negara tempat Samsung tidak menyediakannya.",
       "pattern.shm-provider-callers.description": "Membagikan status apnea tidur dan tekanan darah ke Samsung Health+, tidak hanya ke Samsung Health asli.",
-      "grant.why.battery_shm_watch": "Jalankan pemeriksaan ritme tidak teratur di latar belakang tanpa notifikasi permanen."
+      "grant.why.battery_shm_watch": "Jalankan pemeriksaan ritme tidak teratur di latar belakang tanpa notifikasi permanen.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "it": {
       "app.health-monitor.summary": "Crea copie modificate di Samsung Health Monitor per telefono e orologio (ECG, pressione sanguigna e altri sensori dell'orologio). Disattiva per ometterle.",
@@ -5229,7 +5410,9 @@
       "pattern.shm-ihrn-countries.description": "Attiva le notifiche di ritmo cardiaco irregolare nei paesi in cui Samsung offre l'ECG senza di esse, usando la versione più recente dell'ECG.",
       "pattern.shm-bp-worldwide.description": "Mostra la pressione sanguigna in tutti i paesi, compresi quelli in cui Samsung non la offre.",
       "pattern.shm-provider-callers.description": "Condivide lo stato dell'apnea notturna e della pressione arteriosa con Samsung Health+, non solo con il Samsung Health originale.",
-      "grant.why.battery_shm_watch": "Eseguire i controlli del ritmo irregolare in background senza una notifica permanente."
+      "grant.why.battery_shm_watch": "Eseguire i controlli del ritmo irregolare in background senza una notifica permanente.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "ja": {
       "app.health-monitor.summary": "スマートフォンとウォッチ向けのパッチ適用済み Samsung Health Monitor を作成します（心電図、血圧、その他のウォッチのセンサー）。含めない場合はオフにしてください。",
@@ -5354,7 +5537,9 @@
       "pattern.shm-ihrn-countries.description": "Samsung が不規則な心拍リズム通知なしで心電図を提供している国で、新しい心電図バージョンを使ってこの通知を有効にします。",
       "pattern.shm-bp-worldwide.description": "Samsung が提供していない国も含め、すべての国で血圧を表示します。",
       "pattern.shm-provider-callers.description": "睡眠時無呼吸と血圧の状態を、元の Samsung Health だけでなく Samsung Health+ とも共有します。",
-      "grant.why.battery_shm_watch": "不規則な心拍リズムのチェックを、常時表示の通知なしでバックグラウンドで実行します。"
+      "grant.why.battery_shm_watch": "不規則な心拍リズムのチェックを、常時表示の通知なしでバックグラウンドで実行します。",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "ko": {
       "app.health-monitor.summary": "휴대전화와 워치용 패치된 Samsung Health Monitor를 빌드합니다(ECG, 혈압 및 기타 워치 센서). 제외하려면 끄세요.",
@@ -5479,7 +5664,9 @@
       "pattern.shm-ihrn-countries.description": "Samsung이 불규칙한 심장 리듬 알림 없이 심전도를 제공하는 국가에서, 최신 심전도 버전을 사용해 이 알림을 켭니다.",
       "pattern.shm-bp-worldwide.description": "Samsung이 제공하지 않는 국가를 포함해 모든 국가에서 혈압을 표시합니다.",
       "pattern.shm-provider-callers.description": "수면 무호흡과 혈압 상태를 원래 Samsung Health뿐 아니라 Samsung Health+와도 공유합니다.",
-      "grant.why.battery_shm_watch": "불규칙 리듬 검사를 상시 알림 없이 백그라운드에서 실행합니다."
+      "grant.why.battery_shm_watch": "불규칙 리듬 검사를 상시 알림 없이 백그라운드에서 실행합니다.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "nl": {
       "app.health-monitor.summary": "Bouwt gepatchte Samsung Health Monitor-apps voor de telefoon en het horloge (ECG, bloeddruk en andere sensoren van het horloge). Zet uit om ze over te slaan.",
@@ -5604,7 +5791,9 @@
       "pattern.shm-ihrn-countries.description": "Schakelt meldingen voor onregelmatig hartritme in voor landen waar Samsung ECG zonder deze meldingen aanbiedt, met de nieuwere ECG-versie.",
       "pattern.shm-bp-worldwide.description": "Toont bloeddruk in elk land, ook waar Samsung het niet aanbiedt.",
       "pattern.shm-provider-callers.description": "Deelt de status van slaapapneu en bloeddruk met Samsung Health+, niet alleen met de originele Samsung Health.",
-      "grant.why.battery_shm_watch": "De controles op onregelmatig hartritme op de achtergrond uitvoeren zonder permanente melding."
+      "grant.why.battery_shm_watch": "De controles op onregelmatig hartritme op de achtergrond uitvoeren zonder permanente melding.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "pl": {
       "app.health-monitor.summary": "Tworzy zmodyfikowane aplikacje Samsung Health Monitor na telefon i zegarek (EKG, ciśnienie krwi i inne czujniki zegarka). Wyłącz, aby je pominąć.",
@@ -5729,7 +5918,9 @@
       "pattern.shm-ihrn-countries.description": "Włącza powiadomienia o nieregularnym rytmie serca w krajach, w których Samsung oferuje EKG bez nich, korzystając z nowszej wersji EKG.",
       "pattern.shm-bp-worldwide.description": "Pokazuje ciśnienie krwi w każdym kraju, także tam, gdzie Samsung go nie oferuje.",
       "pattern.shm-provider-callers.description": "Udostępnia stan bezdechu sennego i ciśnienia krwi aplikacji Samsung Health+, a nie tylko oryginalnej Samsung Health.",
-      "grant.why.battery_shm_watch": "Uruchamiać kontrole nieregularnego rytmu w tle bez stałego powiadomienia."
+      "grant.why.battery_shm_watch": "Uruchamiać kontrole nieregularnego rytmu w tle bez stałego powiadomienia.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "pt": {
       "app.health-monitor.summary": "Cria cópias modificadas do Samsung Health Monitor para o celular e o relógio (ECG, pressão arterial e outros sensores do relógio). Desative para omiti-las.",
@@ -5854,7 +6045,9 @@
       "pattern.shm-ihrn-countries.description": "Ativa as notificações de ritmo cardíaco irregular nos países em que a Samsung oferece o ECG sem elas, usando a versão mais recente do ECG.",
       "pattern.shm-bp-worldwide.description": "Mostra a pressão arterial em todos os países, inclusive onde a Samsung não a oferece.",
       "pattern.shm-provider-callers.description": "Compartilha o status da apneia do sono e da pressão arterial com o Samsung Health+, não só com o Samsung Health original.",
-      "grant.why.battery_shm_watch": "Executar as verificações de ritmo irregular em segundo plano sem uma notificação permanente."
+      "grant.why.battery_shm_watch": "Executar as verificações de ritmo irregular em segundo plano sem uma notificação permanente.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "ru": {
       "app.health-monitor.summary": "Собирает пропатченные приложения Samsung Health Monitor для телефона и часов (ЭКГ, давление и другие датчики часов). Выключите, чтобы пропустить их.",
@@ -5979,7 +6172,9 @@
       "pattern.shm-ihrn-countries.description": "Включает уведомления о нерегулярном сердечном ритме в странах, где Samsung предлагает ЭКГ без них, используя более новую версию ЭКГ.",
       "pattern.shm-bp-worldwide.description": "Показывает давление во всех странах, включая те, где Samsung его не предлагает.",
       "pattern.shm-provider-callers.description": "Передаёт состояние апноэ во сне и давления в Samsung Health+, а не только в оригинальный Samsung Health.",
-      "grant.why.battery_shm_watch": "Выполнять проверки нерегулярного ритма в фоне без постоянного уведомления."
+      "grant.why.battery_shm_watch": "Выполнять проверки нерегулярного ритма в фоне без постоянного уведомления.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "tr": {
       "app.health-monitor.summary": "Telefon ve saat için yamalı Samsung Health Monitor uygulamaları oluşturur (EKG, tansiyon ve saatin diğer sensörleri). Atlamak için kapatın.",
@@ -6104,7 +6299,9 @@
       "pattern.shm-ihrn-countries.description": "Samsung'un EKG'yi bu bildirimler olmadan sunduğu ülkelerde, daha yeni EKG sürümünü kullanarak düzensiz kalp ritmi bildirimlerini açar.",
       "pattern.shm-bp-worldwide.description": "Samsung'un sunmadığı ülkeler de dahil olmak üzere her ülkede tansiyonu gösterir.",
       "pattern.shm-provider-callers.description": "Uyku apnesi ve tansiyon durumunu yalnızca orijinal Samsung Health ile değil, Samsung Health+ ile de paylaşır.",
-      "grant.why.battery_shm_watch": "Düzensiz ritim kontrollerini kalıcı bildirim olmadan arka planda çalıştır."
+      "grant.why.battery_shm_watch": "Düzensiz ritim kontrollerini kalıcı bildirim olmadan arka planda çalıştır.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "uk": {
       "app.health-monitor.summary": "Збирає пропатчені застосунки Samsung Health Monitor для телефона й годинника (ЕКГ, тиск та інші датчики годинника). Вимкніть, щоб пропустити їх.",
@@ -6229,7 +6426,9 @@
       "pattern.shm-ihrn-countries.description": "Вмикає сповіщення про нерегулярний серцевий ритм у країнах, де Samsung пропонує ЕКГ без них, використовуючи новішу версію ЕКГ.",
       "pattern.shm-bp-worldwide.description": "Показує тиск у всіх країнах, зокрема там, де Samsung його не пропонує.",
       "pattern.shm-provider-callers.description": "Передає стан апное уві сні та тиску в Samsung Health+, а не лише в оригінальний Samsung Health.",
-      "grant.why.battery_shm_watch": "Виконувати перевірки нерегулярного ритму у фоні без постійного сповіщення."
+      "grant.why.battery_shm_watch": "Виконувати перевірки нерегулярного ритму у фоні без постійного сповіщення.",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "zh-CN": {
       "app.health-monitor.summary": "为手机和手表构建打补丁的 Samsung Health Monitor 应用（心电图、血压及手表的其他传感器）。关闭即可不包含它们。",
@@ -6354,7 +6553,9 @@
       "pattern.shm-ihrn-countries.description": "在三星仅提供心电图、不提供心律不齐通知的国家/地区，使用较新的心电图版本开启心律不齐通知。",
       "pattern.shm-bp-worldwide.description": "在所有国家/地区显示血压，包括三星未提供该功能的国家/地区。",
       "pattern.shm-provider-callers.description": "将睡眠呼吸暂停和血压状态共享给 Samsung Health+，而不仅仅是原版 Samsung Health。",
-      "grant.why.battery_shm_watch": "在后台运行不规则心律检查，无需常驻通知。"
+      "grant.why.battery_shm_watch": "在后台运行不规则心律检查，无需常驻通知。",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     },
     "zh-TW": {
       "app.health-monitor.summary": "為手機和手錶建置修補過的 Samsung Health Monitor 應用程式（心電圖、血壓及手錶的其他感測器）。關閉即可不包含它們。",
@@ -6479,7 +6680,9 @@
       "pattern.shm-ihrn-countries.description": "在三星僅提供心電圖、不提供心律不整通知的國家/地區，使用較新的心電圖版本開啟心律不整通知。",
       "pattern.shm-bp-worldwide.description": "在所有國家/地區顯示血壓，包括三星未提供此功能的國家/地區。",
       "pattern.shm-provider-callers.description": "將睡眠呼吸中止和血壓狀態分享給 Samsung Health+，而不只是原版 Samsung Health。",
-      "grant.why.battery_shm_watch": "在背景執行不規則心律檢查，無需常駐通知。"
+      "grant.why.battery_shm_watch": "在背景執行不規則心律檢查，無需常駐通知。",
+      "pattern.shealth-region-network-country.description": "Keeps the fitness page from switching region when you insert a SIM card, so fitness tasks do not disappear.",
+      "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content."
     }
   }
 }
