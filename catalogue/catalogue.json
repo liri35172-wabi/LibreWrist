@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 65,
+  "serial": 66,
   "minAppVersion": 45,
   "inputs": [
     {
@@ -240,6 +240,7 @@
           "shealth-region-network-country",
           "shealth-region-country-lookup",
           "shealth-region-video-locale",
+          "shealth-region-video-etag",
           "shealth-shm-providers",
           "shealth-launcher-badge",
           "shealth-oobe-local",
@@ -3484,6 +3485,46 @@
             "    return-object v0"
           ],
           "expect": 1
+        }
+      ]
+    },
+    "shealth-region-video-etag": {
+      "families": [
+        "shealth-phone"
+      ],
+      "title": "Region video ETag",
+      "description": "The knowledge-ws program request's conditional-GET header (o/p getHeaders() send the stored ETag as If-None-Match, gated on the program cache being populated) -> \"X-If-None-Match-Disabled\" so the server always answers 200 with the full program body instead of 304, and the 304 error handler (exu.X) routes a 304 with an empty program cache to the in-page error view (s.onErrorReceived) instead of SUCCEED without storing the program. With the cached ETag the server answers 304 not_modified, s.a treats it as success without storing the Program, and ProgramPreviewActivity finds k.m null and finishes back to the list. The captured logcat path is k1w.deliverError -> exu.X -> s.a -> fwu.onProgramDataReceived -> etr, and a US-VPN cellular run still exits, so the gate is client-side, not a server geo block. With the header renamed the 200 body is parsed and stored before the callback, so k.m hits in the preview and the video renders; a 304 that still arrives with an empty cache shows the in-page error with a retry instead of a silent exit.",
+      "optional": true,
+      "ops": [
+        {
+          "op": "replaceAllInFilesWithAnchor",
+          "fileContains": "requestProgramData.getHeaders : last etag = ",
+          "old": "If-None-Match",
+          "new": "X-If-None-Match-Disabled",
+          "expect": 2
+        },
+        {
+          "op": "replaceInClass",
+          "className": "exu",
+          "old": [
+            "    const-string/jumbo p1, \"network 304 result - not modified\""
+          ],
+          "new": [
+            "    iget-object v1, p0, Lcom/samsung/android/app/shealth/program/programbase/s;->c:Ljava/lang/String;",
+            "",
+            "    invoke-static {v1}, Lcom/samsung/android/app/shealth/program/programbase/k;->m(Ljava/lang/String;)Lcom/samsung/android/app/shealth/program/programbase/Program;",
+            "",
+            "    move-result-object v1",
+            "",
+            "    if-nez v1, :cond_hit",
+            "",
+            "    invoke-virtual {p0, p1}, Lcom/samsung/android/app/shealth/program/programbase/s;->onErrorReceived(Lx3b0;)V",
+            "",
+            "    return-void",
+            "",
+            "    :cond_hit",
+            "    const-string/jumbo p1, \"network 304 result - not modified\""
+          ]
         }
       ]
     },
