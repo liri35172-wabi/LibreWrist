@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "serial": 68,
+ "serial": 69,
  "minAppVersion": 45,
  "inputs": [
   {
@@ -267,6 +267,20 @@
      "shealth-capability-gates",
      "shealth-shm-providers",
      "shealth-launcher-badge"
+    ]
+   },
+   "inject": {}
+  },
+  "test7": {
+   "description": "Test-only build from already-renamed base.apk: region + video locale/etag/debug-log/debug-log7.",
+   "families": {
+    "shealth-phone": [
+     "shealth-region-network-country",
+     "shealth-region-country-lookup",
+     "shealth-region-video-locale",
+     "shealth-region-video-etag",
+     "shealth-region-video-debug-log",
+     "shealth-region-video-debug-log7"
     ]
    },
    "inject": {}
@@ -5145,6 +5159,213 @@
       "    move-result v5"
      ],
      "count": 1
+    }
+   ]
+  },
+  "shealth-region-video-debug-log7": {
+   "families": [
+    "shealth-phone"
+   ],
+   "title": "Region video debug log7",
+   "description": "Test-only HealthDebugTest7 anchors downstream of SUCCEED: W1 entry plus the PreviewViewState, N1 entry plus the PreviewViewState, kwu.c video load type, ytl WebView onPageFinished and onReceivedError callbacks, the two etr.run finish gates (mProgram-null and session-null at 0x2C1) and the ProgramPreviewActivity Video-auto-play log. test6's etr anchors clobbered the live HashSet register v2 and crashed with VerifyError at 0x236, so ops 6-8 use insertInMethodAtMatch with needRegs and {{fresh0}}/{{fresh1}} (fresh top locals, never clobbering a live register). Samsung LOG is stripped or disabled in the release build, so these call android.util.Log.e directly; grep logcat for HealthDebugTest7 while reproducing the cellular exit.",
+   "optional": true,
+   "ops": [
+    {
+     "op": "insertAtMethodStart",
+     "insert": [
+      "",
+      "    const-string v0, \"HealthDebugTest7\"",
+      "",
+      "    new-instance v1, Ljava/lang/StringBuilder;",
+      "",
+      "    const-string v2, \"HealthDebugTest7 20 W1 start state=\"",
+      "",
+      "    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+      "",
+      "    iget-object v2, p0, Lcom/samsung/android/app/shealth/program/plugin/ProgramPreviewBaseActivity;->z:Lcom/samsung/android/app/shealth/program/plugin/common/ProgramConstants$PreviewViewState;",
+      "",
+      "    invoke-static {v2}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;",
+      "",
+      "    move-result-object v2",
+      "",
+      "    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+      "",
+      "    move-result-object v1",
+      "",
+      "    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+      "",
+      "    move-result-object v1",
+      "",
+      "    invoke-static {v0, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v0"
+     ],
+     "needRegs": 3,
+     "fileRegex": "/ProgramPreviewActivity\\.smali$",
+     "sigRegex": "public final W1\\(\\)V",
+     "bodyAll": [
+      "Video auto play ",
+      "\"viewState\""
+     ],
+     "expect": 1
+    },
+    {
+     "op": "insertAtMethodStart",
+     "insert": [
+      "",
+      "    const-string v0, \"HealthDebugTest7\"",
+      "",
+      "    new-instance v1, Ljava/lang/StringBuilder;",
+      "",
+      "    const-string v2, \"HealthDebugTest7 21 N1 start state=\"",
+      "",
+      "    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+      "",
+      "    iget-object v2, p0, Lcom/samsung/android/app/shealth/program/plugin/ProgramPreviewBaseActivity;->z:Lcom/samsung/android/app/shealth/program/plugin/common/ProgramConstants$PreviewViewState;",
+      "",
+      "    invoke-static {v2}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;",
+      "",
+      "    move-result-object v2",
+      "",
+      "    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+      "",
+      "    move-result-object v1",
+      "",
+      "    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+      "",
+      "    move-result-object v1",
+      "",
+      "    invoke-static {v0, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v0"
+     ],
+     "needRegs": 3,
+     "fileRegex": "/ProgramPreviewBaseActivity\\.smali$",
+     "sigRegex": "public final N1\\(\\)V",
+     "bodyAll": [
+      "checkViewState - ",
+      "calling_from"
+     ],
+     "expect": 1
+    },
+    {
+     "op": "insertAtMethodStart",
+     "insert": [
+      "",
+      "    const-string v0, \"HealthDebugTest7\"",
+      "",
+      "    new-instance v1, Ljava/lang/StringBuilder;",
+      "",
+      "    const-string v2, \"HealthDebugTest7 22 kwu.c load type=\"",
+      "",
+      "    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+      "",
+      "    invoke-virtual {v1, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+      "",
+      "    move-result-object v1",
+      "",
+      "    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+      "",
+      "    move-result-object v1",
+      "",
+      "    invoke-static {v0, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v0"
+     ],
+     "needRegs": 3,
+     "fileRegex": "/kwu\\.smali$",
+     "sigRegex": "public final c\\(ILjava/lang/String;Ljava/lang/String;\\)V",
+     "bodyAll": [
+      "iframe_api"
+     ],
+     "expect": 1
+    },
+    {
+     "op": "insertAtMethodStart",
+     "insert": [
+      "",
+      "    const-string v0, \"HealthDebugTest7\"",
+      "",
+      "    const-string v1, \"HealthDebugTest7 23 ytl.onPageFinished\"",
+      "",
+      "    invoke-static {v0, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v0"
+     ],
+     "needRegs": 2,
+     "fileRegex": "/ytl\\.smali$",
+     "sigRegex": "public onPageFinished\\(Landroid/webkit/WebView;Ljava/lang/String;\\)V",
+     "expect": 1
+    },
+    {
+     "op": "insertAtMethodStart",
+     "insert": [
+      "",
+      "    const-string v0, \"HealthDebugTest7\"",
+      "",
+      "    const-string v1, \"HealthDebugTest7 24 ytl.onReceivedError\"",
+      "",
+      "    invoke-static {v0, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v0"
+     ],
+     "needRegs": 2,
+     "fileRegex": "/ytl\\.smali$",
+     "sigRegex": "public onReceivedError\\(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;Landroid/webkit/WebResourceError;\\)V",
+     "expect": 1
+    },
+    {
+     "op": "insertInMethodAtMatch",
+     "fileRegex": "/etr\\.smali$",
+     "sigRegex": "public final run\\(\\)V",
+     "pattern": "(?P<at>    invoke-static \\{v1, p0, v7\\}, Le4y;->v\\(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;\\)V\\n)",
+     "insert": [
+      "    const-string v8, \"HealthDebugTest7\"",
+      "",
+      "    const-string v9, \"HealthDebugTest7 25 etr mProgram-null finish\"",
+      "",
+      "    invoke-static {v8, v9}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v8",
+      ""
+     ],
+     "expect": 1
+    },
+    {
+     "op": "insertInMethodAtMatch",
+     "fileRegex": "/etr\\.smali$",
+     "sigRegex": "public final run\\(\\)V",
+     "pattern": "if-nez v4, :cond_29\\n\\n(?P<at>    invoke-virtual \\{v0\\}, Landroid/app/Activity;->finish\\(\\)V\\n)",
+     "insert": [
+      "    const-string v1, \"HealthDebugTest7\"",
+      "",
+      "    const-string v2, \"HealthDebugTest7 26 etr session-null finish\"",
+      "",
+      "    invoke-static {v1, v2}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v1",
+      ""
+     ],
+     "expect": 1
+    },
+    {
+     "op": "insertInMethodAtMatch",
+     "fileRegex": "/plugin/ProgramPreviewActivity\\.smali$",
+     "sigRegex": "public final W1\\(\\)V",
+     "pattern": "(?P<at>    invoke-static \\{v2, v0\\}, Lcom/samsung/android/app/shealth/util/LOG;->d\\(Ljava/lang/String;Ljava/lang/String;\\)V\\n)",
+     "insert": [
+      "    const-string {{fresh0}}, \"HealthDebugTest7\"",
+      "",
+      "    invoke-static {{{fresh0}}, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result {{fresh0}}",
+      ""
+     ],
+     "needRegs": 1,
+     "expect": 1,
+     "bodyAll": [
+      "Video auto play "
+     ]
     }
    ]
   }

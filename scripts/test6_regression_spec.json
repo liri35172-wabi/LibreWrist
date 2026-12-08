@@ -1,0 +1,30 @@
+{
+ "methods": [
+  {
+   "class": "Letr;",
+   "method": "run()V",
+   "anchors": [
+    {
+     "name": "anchor-25-mProgram-null",
+     "start": "01f3",
+     "instructions": [
+      "const-string v1, \"HealthDebugTest6\"",
+      "const-string v2, \"HealthDebugTest6 25 etr mProgram-null finish\"",
+      "invoke-static {v1, v2}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "move-result v1"
+     ]
+    },
+    {
+     "name": "anchor-26-session-null",
+     "start": "02c9",
+     "instructions": [
+      "const-string v1, \"HealthDebugTest6\"",
+      "const-string v2, \"HealthDebugTest6 26 etr session-null finish\"",
+      "invoke-static {v1, v2}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "move-result v1"
+     ]
+    }
+   ]
+  }
+ ]
+}

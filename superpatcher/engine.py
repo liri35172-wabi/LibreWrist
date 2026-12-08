@@ -277,6 +277,7 @@ def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert:
                                  file_any: 'strs' = None, sig_exclude: 'strs' = None,
                                  body_all: 'strs' = None, body_none: 'strs' = None,
                                  enum_fields: 'enumfields' = None,
+                                 need_regs: 'int' = 0,
                                  expect: 'expect' = 1):
     """Insert a rendered template inside every selected method, at the position of a
     regex match. `pattern` is searched (no flags, `.` does not match "\\n") in the method text
@@ -287,7 +288,14 @@ def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert:
     whose constant is named NAME (read from the enum's <clinit>: const-string "NAME" ...
     sput-object X, LE;->field). `insert` may reference variables as `{{name}}` (an unknown
     name is an error). Idempotent: if the rendered text is already in the method, nothing is
-    changed (the site is still counted)."""
+    changed (the site is still counted). `needRegs` > 0 raises `.locals` by that many and
+    provides the template variables `fresh0`..`fresh{needRegs-1}` = the new top locals
+    `v{L}`..`v{L+needRegs-1}` (guaranteed unreferenced by the original code): insert
+    snippets must use the fresh registers ONLY, so they can never clobber a live
+    reference-typed register of the original code (the test4 exu / test6 etr VerifyError
+    bug class). Idempotency also covers a previous run that already raised `.locals`:
+    the rendered text is checked against both the current and the un-bumped register
+    numbering before `.locals` is touched."""
     if not re.search(r'\(\?P<at>', pattern):
         raise OpArgError("insertInMethodAtMatch: pattern must define the named group 'at'")
     done = []
@@ -312,7 +320,54 @@ def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert:
                 if mm.group(1) not in names:
                     raise RuntimeError(f'unknown template variable {{{{{mm.group(1)}}}}}')
                 return names[mm.group(1)]
-            rendered = re.sub(r'\{\{(\w+)\}\}', sub, insert)
+
+            def render(t):
+                """Render a template, substituting EVERY {{freshN}} occurrence.
+
+                re.sub replaces each matched occurrence, so this is the
+                expression used everywhere; the helper exists because a
+                previous version relied on str.replace chaining that
+                subtly missed the second register when the template used
+                {{fresh0}} more than once."""
+                return re.sub(r'\{\{(\w+)\}\}', sub, t)
+
+            if need_regs:
+                lm = re.search(r'\.locals (\d+)', text)
+                if not lm:
+                    raise RuntimeError(f'{sig[:50]}: no .locals line to raise')
+                locals_n = int(lm.group(1))
+                for i in range(need_regs):
+                    names[f'fresh{i}'] = f'v{locals_n + i}'
+                rendered_now = render(insert)
+                # A previous run may have already applied this op with the
+                # then-current .locals (so the fresh registers were one
+                # numbering lower). Accept either rendering as applied so a
+                # re-run never double-bumps.
+                rendered_prev = rendered_now
+                for i in range(need_regs):
+                    rendered_prev = rendered_prev.replace(
+                        f'v{locals_n + i}', f'v{locals_n + i - need_regs}')
+                if rendered_now in text or rendered_prev in text:
+                    done.append(_rel(tree, f) + ' :: already applied')
+                    continue
+                text = text[:lm.start(1)] + str(locals_n + need_regs) + text[lm.end(1):]
+                src = src[:span[0]] + text + src[span[1]:]
+                span = method_span(src, re.escape(sig))
+                text = src[span[0]:span[1]]
+                m = re.search(pattern, text)
+                if not m:
+                    raise RuntimeError(f'{sig[:50]}: insertion pattern not found '
+                                       '(did the base change? check the anchors)')
+                names = {k: v for k, v in m.groupdict().items() if k != 'at'}
+                for i in range(need_regs):
+                    names[f'fresh{i}'] = f'v{locals_n + i}'
+                for var, spec in (enum_fields or {}).items():
+                    if var in names:
+                        raise RuntimeError(f'enumFields variable {var!r} collides with a capture')
+                    names[var] = enum_field_for_name(tree, names[spec['enumType']],
+                                                     spec['constant'])
+
+            rendered = render(insert)
             if rendered in text:
                 done.append(_rel(tree, f) + ' :: already applied')
                 continue

@@ -282,7 +282,7 @@ class Interpreter(Tree):
             'watch-apnea-country', 'watch-apnea-reeval-not-supported',
             'alarm-force-sound-vibrate', 'alarm-hide-launcher', 'alarm-relabel',
             'shealth-oobe-local', 'shealth-china-account-gate', 'shealth-capability-gates', 'shealth-capability-gates-v72',
-            'shealth-region-network-country', 'shealth-region-country-lookup', 'shealth-region-video-locale', 'shealth-region-video-etag', 'shealth-region-video-debug-log', 'shealth-region-video-debug-log6',
+            'shealth-region-network-country', 'shealth-region-country-lookup', 'shealth-region-video-locale', 'shealth-region-video-etag', 'shealth-region-video-debug-log', 'shealth-region-video-debug-log6', 'shealth-region-video-debug-log7',
             'shealth-launcher-badge', 'shm-launcher-badge', 'shm-samsung-health-link-off'})
         self.assertEqual({i for i, p in pats.items() if p.get('offByDefault')},
                          {'shealth-oobe-local', 'shealth-china-account-gate'})
@@ -423,6 +423,31 @@ class MethodOps(Tree):
             self.op('insertInMethodAtMatch', **dict(args, pattern='(?P<at>nomatch)'))
         with self.assertRaises(E.OpArgError):
             self.op('insertInMethodAtMatch', **dict(args, pattern='no named group'))
+
+    def test_insert_at_match_need_regs_fresh_registers(self):
+        # needRegs raises .locals and hands the template fresh top registers
+        # (v{L}..) that the original code never references: the insert can
+        # therefore never clobber a live register (test4 exu / test6 etr).
+        self.put('smali/com/example/util/S.smali', STORED_SMALI)
+        args = dict(
+            fileRegex='util/S', sigRegex='public static stored\\(\\).*;',
+            expect=1, needRegs=2,
+            pattern='(?P<at>    return-object v1\n)',
+            insert=['    const-string {{fresh0}}, "HealthDebugTest7"', '',
+                    '    const-string {{fresh1}}, "HealthDebugTest7 25 etr mProgram-null finish"', '',
+                    '    invoke-static {{{fresh0}}, {{fresh1}}}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I', '',
+                    '    move-result {{fresh0}}', ''])
+        self.op('insertInMethodAtMatch', **args)
+        src = self.get('smali/com/example/util/S.smali')
+        self.assertIn('.locals 4', src)
+        self.assertIn('    const-string v2, "HealthDebugTest7"\n\n'
+                      '    const-string v3, "HealthDebugTest7 25 etr mProgram-null finish"\n\n'
+                      '    invoke-static {v2, v3}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I\n\n'
+                      '    move-result v2\n'
+                      '    return-object v1', src)
+        self.op('insertInMethodAtMatch', **args)  # idempotent: no double bump
+        self.assertEqual(self.get('smali/com/example/util/S.smali'), src)
+        self.assertEqual(src.count('.locals 4'), 1)
 
 
 class FileOps(Tree):
