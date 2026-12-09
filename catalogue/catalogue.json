@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "serial": 69,
+ "serial": 70,
  "minAppVersion": 45,
  "inputs": [
   {
@@ -281,6 +281,22 @@
      "shealth-region-video-etag",
      "shealth-region-video-debug-log",
      "shealth-region-video-debug-log7"
+    ]
+   },
+   "inject": {}
+  },
+  "test8": {
+   "description": "Test-only build from already-renamed base.apk: region + video locale/etag/debug-log/debug-log7 + k.r double-store + etr finish->continue.",
+   "families": {
+    "shealth-phone": [
+     "shealth-region-network-country",
+     "shealth-region-country-lookup",
+     "shealth-region-video-locale",
+     "shealth-region-video-etag",
+     "shealth-region-video-debug-log",
+     "shealth-region-video-debug-log7",
+     "shealth-region-video-store-double",
+     "shealth-region-video-preview-continue"
     ]
    },
    "inject": {}
@@ -5368,6 +5384,115 @@
      ]
     }
    ]
+  },
+  "shealth-region-video-store-double": {
+   "families": [
+    "shealth-phone"
+   ],
+   "title": "Region video store double",
+   "description": "Test-only k.r double-store: in k.r (the program cache writer reached from s.a's fitness branch before SUCCEED) also store the same Program under its raw getProgramId() in the same ConcurrentHashMap d (putIfAbsent, then replace if present), using needRegs fresh registers only. etr queries the cache with the intent extra .q (the raw remote_program_id), while the original store only writes getFullQualifiedId() (package|programId); when the joined key differs k.m returns null despite SUCCEED, so etr takes the mProgram-null finish gate. Storing both keys makes the .q lookup hit.",
+   "optional": true,
+   "ops": [
+    {
+     "op": "insertInMethodAtMatch",
+     "fileRegex": "/com/samsung/android/app/shealth/program/programbase/k\\.smali$",
+     "sigRegex": "public static r\\(Lcom/samsung/android/app/shealth/program/programbase/Program;\\)V",
+     "pattern": "(?P<at>    if-eqz p0, :cond_0\\n\\n    invoke-virtual \\{p0\\}, Lhou;->getFullQualifiedId\\(\\)Ljava/lang/String;\\n)",
+     "insert": [
+      "",
+      "    invoke-virtual {p0}, Lhou;->getProgramId()Ljava/lang/String;",
+      "",
+      "    move-result-object {{fresh0}}",
+      "",
+      "    if-eqz {{fresh0}}, :cond_raw_skip",
+      "",
+      "    sget-object {{fresh1}}, Lcom/samsung/android/app/shealth/program/programbase/k;->d:Ljava/util/concurrent/ConcurrentHashMap;",
+      "",
+      "    invoke-virtual {{{fresh1}}, {{fresh0}}, p0}, Ljava/util/concurrent/ConcurrentHashMap;->putIfAbsent(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "",
+      "    move-result-object {{fresh0}}",
+      "",
+      "    if-eqz {{fresh0}}, :cond_raw_done",
+      "",
+      "    invoke-virtual {p0}, Lhou;->getProgramId()Ljava/lang/String;",
+      "",
+      "    move-result-object {{fresh0}}",
+      "",
+      "    invoke-virtual {{{fresh1}}, {{fresh0}}, p0}, Ljava/util/concurrent/ConcurrentHashMap;->replace(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "",
+      "    :cond_raw_done",
+      "    :cond_raw_skip",
+      ""
+     ],
+     "needRegs": 2,
+     "expect": 1,
+     "bodyAll": [
+      "updateProgramCache()+",
+      "getFullQualifiedId",
+      "putIfAbsent"
+     ]
+    }
+   ]
+  },
+  "shealth-region-video-preview-continue": {
+   "families": [
+    "shealth-phone"
+   ],
+   "title": "Region video preview continue",
+   "description": "Test-only etr finish->continue fallback: replace the two ProgramPreviewActivity finish() calls in etr.run (the mProgram-null gate and the session-null gate) with nop, so the callback falls through to O1/N1/W1 and still tries to render the preview instead of exiting to the list. Ordered after shealth-region-video-debug-log7 so the HealthDebugTest7 anchors still match the original finish calls; op 2's anchor includes the log7 anchor-26 lines because log7's insertInMethodAtMatch leaves no blank line between move-result v1 and finish(). The other finish() in etr is left alone.",
+   "optional": true,
+   "ops": [
+    {
+     "op": "replaceInClass",
+     "className": "etr",
+     "old": [
+      "    :cond_13",
+      "    invoke-virtual {v0}, Landroid/app/Activity;->finish()V",
+      "",
+      "    :cond_14"
+     ],
+     "new": [
+      "    :cond_13",
+      "    nop",
+      "",
+      "    :cond_14"
+     ],
+     "count": 1
+    },
+    {
+     "op": "replaceInClass",
+     "className": "etr",
+     "old": [
+      "    if-nez v4, :cond_29",
+      "",
+      "    const-string v1, \"HealthDebugTest7\"",
+      "",
+      "    const-string v2, \"HealthDebugTest7 26 etr session-null finish\"",
+      "",
+      "    invoke-static {v1, v2}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v1",
+      "    invoke-virtual {v0}, Landroid/app/Activity;->finish()V",
+      "",
+      "    goto :goto_6"
+     ],
+     "new": [
+      "    if-nez v4, :cond_29",
+      "",
+      "    const-string v1, \"HealthDebugTest7\"",
+      "",
+      "    const-string v2, \"HealthDebugTest7 26 etr session-null finish\"",
+      "",
+      "    invoke-static {v1, v2}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "",
+      "    move-result v1",
+      "    nop",
+      "",
+      "    goto :goto_6"
+     ],
+     "count": 1
+    }
+   ]
   }
  },
  "outputs": [
@@ -5905,7 +6030,11 @@
    "pattern.shm-provider-callers.description": "Shares the sleep apnea and blood pressure status with Samsung Health+, not only with the original Samsung Health.",
    "grant.why.battery_shm_watch": "Run the irregular rhythm checks in the background without a permanent notification.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "ar": {
    "app.health-monitor.summary": "يُنشئ نسخًا مُصحَّحة من Samsung Health Monitor للهاتف وللساعة (تخطيط القلب وضغط الدم وبقية مستشعرات الساعة). أوقف التبديل لاستثنائها.",
@@ -6035,7 +6164,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "de": {
    "app.health-monitor.summary": "Erstellt gepatchte Samsung-Health-Monitor-Apps für Smartphone und Uhr (EKG, Blutdruck und weitere Uhrensensoren). Ausschalten, um sie wegzulassen.",
@@ -6165,7 +6298,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sendet die Video-Anfrage als US-Englisch, damit Fitness-Videos über Mobilfunk nicht scheitern.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "es": {
    "app.health-monitor.summary": "Crea copias parcheadas de Samsung Health Monitor para el teléfono y el reloj (ECG, presión arterial y otros sensores del reloj). Desactívalo para omitirlas.",
@@ -6295,7 +6432,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Envía la petición de vídeo en inglés de EE. UU., para que los vídeos de fitness no fallen con datos móviles.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "fr": {
    "app.health-monitor.summary": "Crée des copies modifiées de Samsung Health Monitor pour le téléphone et la montre (ECG, tension artérielle et autres capteurs de la montre). Désactivez pour les ignorer.",
@@ -6425,7 +6566,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "hi": {
    "app.health-monitor.summary": "फ़ोन और घड़ी के लिए Samsung Health Monitor की पैच की गई कॉपियाँ बनाता है (ECG, रक्तचाप और घड़ी के अन्य सेंसर)। इन्हें छोड़ने के लिए बंद करें।",
@@ -6555,7 +6700,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "id": {
    "app.health-monitor.summary": "Membuat salinan Samsung Health Monitor yang dipatch untuk ponsel dan jam (EKG, tekanan darah, dan sensor jam lainnya). Matikan untuk melewatkannya.",
@@ -6685,7 +6834,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "it": {
    "app.health-monitor.summary": "Crea copie modificate di Samsung Health Monitor per telefono e orologio (ECG, pressione sanguigna e altri sensori dell'orologio). Disattiva per ometterle.",
@@ -6815,7 +6968,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "ja": {
    "app.health-monitor.summary": "スマートフォンとウォッチ向けのパッチ適用済み Samsung Health Monitor を作成します（心電図、血圧、その他のウォッチのセンサー）。含めない場合はオフにしてください。",
@@ -6945,7 +7102,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "ko": {
    "app.health-monitor.summary": "휴대전화와 워치용 패치된 Samsung Health Monitor를 빌드합니다(ECG, 혈압 및 기타 워치 센서). 제외하려면 끄세요.",
@@ -7075,7 +7236,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "nl": {
    "app.health-monitor.summary": "Bouwt gepatchte Samsung Health Monitor-apps voor de telefoon en het horloge (ECG, bloeddruk en andere sensoren van het horloge). Zet uit om ze over te slaan.",
@@ -7205,7 +7370,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "pl": {
    "app.health-monitor.summary": "Tworzy zmodyfikowane aplikacje Samsung Health Monitor na telefon i zegarek (EKG, ciśnienie krwi i inne czujniki zegarka). Wyłącz, aby je pominąć.",
@@ -7335,7 +7504,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "pt": {
    "app.health-monitor.summary": "Cria cópias modificadas do Samsung Health Monitor para o celular e o relógio (ECG, pressão arterial e outros sensores do relógio). Desative para omiti-las.",
@@ -7465,7 +7638,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "ru": {
    "app.health-monitor.summary": "Собирает пропатченные приложения Samsung Health Monitor для телефона и часов (ЭКГ, давление и другие датчики часов). Выключите, чтобы пропустить их.",
@@ -7595,7 +7772,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "tr": {
    "app.health-monitor.summary": "Telefon ve saat için yamalı Samsung Health Monitor uygulamaları oluşturur (EKG, tansiyon ve saatin diğer sensörleri). Atlamak için kapatın.",
@@ -7725,7 +7906,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "uk": {
    "app.health-monitor.summary": "Збирає пропатчені застосунки Samsung Health Monitor для телефона й годинника (ЕКГ, тиск та інші датчики годинника). Вимкніть, щоб пропустити їх.",
@@ -7855,7 +8040,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "Sends the video request out as US English, so fitness videos do not fall back on mobile data.",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "zh-CN": {
    "app.health-monitor.summary": "为手机和手表构建打补丁的 Samsung Health Monitor 应用（心电图、血压及手表的其他传感器）。关闭即可不包含它们。",
@@ -7985,7 +8174,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "让视频请求按美式英语发送，健身视频在蜂窝数据下不再闪退。",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   },
   "zh-TW": {
    "app.health-monitor.summary": "為手機和手錶建置修補過的 Samsung Health Monitor 應用程式（心電圖、血壓及手錶的其他感測器）。關閉即可不包含它們。",
@@ -8115,7 +8308,11 @@
    "pattern.shealth-region-country-lookup.description": "Treats the account and SIM country as the US, so regional checks do not hide fitness content.",
    "pattern.shealth-region-video-locale.description": "讓影片請求以美式英語送出，健身影片在行動數據下不再閃退。",
    "pattern.shealth-region-video-etag.description": "Forces the fitness video program request to fetch the full body instead of a cached 304, so ProgramPreview keeps its Program and plays.",
-   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4."
+   "pattern.shealth-region-video-debug-log.description": "Test-only HealthDebugTest4 log anchors across the fitness video request chain; grep logcat for HealthDebugTest4.",
+   "pattern.shealth-region-video-debug-log6.description": "Test-only HealthDebugTest6 log anchors across the fitness video request chain; grep logcat for HealthDebugTest6.",
+   "pattern.shealth-region-video-debug-log7.description": "Test-only HealthDebugTest7 log anchors downstream of SUCCEED; grep logcat for HealthDebugTest7.",
+   "pattern.shealth-region-video-store-double.description": "Test-only program-cache double-store so the raw program id lookup hits after SUCCEED.",
+   "pattern.shealth-region-video-preview-continue.description": "Test-only preview fallback: null Program/session no longer exits, the preview keeps trying to render."
   }
  }
 }

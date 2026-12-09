@@ -282,7 +282,7 @@ class Interpreter(Tree):
             'watch-apnea-country', 'watch-apnea-reeval-not-supported',
             'alarm-force-sound-vibrate', 'alarm-hide-launcher', 'alarm-relabel',
             'shealth-oobe-local', 'shealth-china-account-gate', 'shealth-capability-gates', 'shealth-capability-gates-v72',
-            'shealth-region-network-country', 'shealth-region-country-lookup', 'shealth-region-video-locale', 'shealth-region-video-etag', 'shealth-region-video-debug-log', 'shealth-region-video-debug-log6', 'shealth-region-video-debug-log7',
+            'shealth-region-network-country', 'shealth-region-country-lookup', 'shealth-region-video-locale', 'shealth-region-video-etag', 'shealth-region-video-debug-log', 'shealth-region-video-debug-log6', 'shealth-region-video-debug-log7', 'shealth-region-video-store-double', 'shealth-region-video-preview-continue',
             'shealth-launcher-badge', 'shm-launcher-badge', 'shm-samsung-health-link-off'})
         self.assertEqual({i for i, p in pats.items() if p.get('offByDefault')},
                          {'shealth-oobe-local', 'shealth-china-account-gate'})
