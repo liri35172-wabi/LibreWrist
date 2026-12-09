@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "serial": 70,
+ "serial": 71,
  "minAppVersion": 45,
  "inputs": [
   {
@@ -309,6 +309,19 @@
      "shealth-region-network-country",
      "shealth-region-country-lookup",
      "shealth-region-video-error-succeed"
+    ]
+   },
+   "inject": {}
+  },
+  "test10": {
+   "description": "Test10: test9 base (decoded renamed tree) plus PFI provider key rename (xhn remote_program_id -> io.openshm.u8792c8.shealth|%s).",
+   "families": {
+    "shealth-phone": [
+     "shealth-res-webp-v72",
+     "shealth-region-network-country",
+     "shealth-region-country-lookup",
+     "shealth-region-video-error-succeed",
+     "shealth-region-video-pfi-provider"
     ]
    },
    "inject": {}
@@ -5588,6 +5601,22 @@
       "",
       "    :cond_204done"
      ]
+    }
+   ]
+  },
+  "shealth-region-video-pfi-provider": {
+   "families": [
+    "shealth-phone"
+   ],
+   "title": "Samsung Health video PFI provider key (test10 minimal)",
+   "description": "Rename the hardcoded remote_program_id provider from com.sec.android.app.shealth to io.openshm.u8792c8.shealth in xhn.invoke so the red-entrance PFI q key matches the renamed k.r cache key and the full_qualified_id DB lookup. Single const-string value replacement; no register or layout changes.",
+   "optional": true,
+   "ops": [
+    {
+     "op": "replaceConstStringExact",
+     "old": "com.sec.android.app.shealth|%s",
+     "new": "io.openshm.u8792c8.shealth|%s",
+     "expect": 1
     }
    ]
   }
