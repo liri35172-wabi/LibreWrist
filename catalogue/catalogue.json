@@ -300,6 +300,18 @@
     ]
    },
    "inject": {}
+  },
+  "test9": {
+   "description": "Test-only build from already-renamed base.apk: region + exu/hxu error-sink SUCCEED (204 + SamsungAccountError -> not_modified). No locale/ETag/finish/debug-log patches.",
+   "families": {
+    "shealth-phone": [
+     "shealth-res-webp-v72",
+     "shealth-region-network-country",
+     "shealth-region-country-lookup",
+     "shealth-region-video-error-succeed"
+    ]
+   },
+   "inject": {}
   }
  },
  "patterns": {
@@ -5491,6 +5503,91 @@
       "    goto :goto_6"
      ],
      "count": 1
+    }
+   ]
+  },
+  "shealth-region-video-error-succeed": {
+   "families": [
+    "shealth-phone"
+   ],
+   "title": "Region video error succeed",
+   "description": "Test-only exu.X/hxu.X error-sink conversion: a 204 network response and, in exu.X, a SamsungAccountError cause are routed to s.a(\"not_modified\") (SUCCEED) instead of s.onErrorReceived. o/p parseNetworkResponse builds an x3b0 error for both 304 and 204, so a 204 (e.g. an empty-body program answer) previously ended in the ProgramPreviewActivity in-page 'could not connect to service' error via fwu.onErrorReceived(awu code 4); a Samsung account error took the same in-page error. Green and red entrances share ProgramPreviewActivity and the knowledge-ws program endpoints, so turning these two error classes into the existing not_modified succeed path keeps the red entrance (fitness index -> weekly tasks -> exclusive videos) on the same handling the 304 case already gets. Only the error sink changes: no finish(), locale or ETag patches, and the generic onErrorReceived fall-through stays.",
+   "optional": true,
+   "ops": [
+    {
+     "op": "replaceInClass",
+     "className": "exu",
+     "old": [
+      "    invoke-virtual {p0, p1}, Lcom/samsung/android/app/shealth/program/programbase/s;->onErrorReceived(Lx3b0;)V",
+      "",
+      "    return-void",
+      "",
+      "    :cond_1"
+     ],
+     "new": [
+      "    const-string/jumbo p1, \"not_modified\"",
+      "",
+      "    invoke-virtual {p0, p1}, Lcom/samsung/android/app/shealth/program/programbase/s;->a(Ljava/lang/String;)V",
+      "",
+      "    return-void",
+      "",
+      "    :cond_1"
+     ],
+     "count": 1
+    },
+    {
+     "op": "insertInClassMethod",
+     "className": "exu",
+     "header": "public X(Lx3b0;)V",
+     "insert": [
+      "",
+      "    iget-object v1, p1, Lx3b0;->networkResponse:Leho;",
+      "",
+      "    if-eqz v1, :cond_204done",
+      "",
+      "    iget v1, v1, Leho;->a:I",
+      "",
+      "    const/16 v2, 0xcc",
+      "",
+      "    if-ne v1, v2, :cond_204done",
+      "",
+      "    iget-object v1, p0, Lexu;->a:Lcom/samsung/android/app/shealth/program/programbase/s;",
+      "",
+      "    const-string/jumbo p1, \"not_modified\"",
+      "",
+      "    invoke-virtual {v1, p1}, Lcom/samsung/android/app/shealth/program/programbase/s;->a(Ljava/lang/String;)V",
+      "",
+      "    return-void",
+      "",
+      "    :cond_204done"
+     ]
+    },
+    {
+     "op": "insertInClassMethod",
+     "className": "hxu",
+     "header": "public X(Lx3b0;)V",
+     "insert": [
+      "",
+      "    iget-object v1, p1, Lx3b0;->networkResponse:Leho;",
+      "",
+      "    if-eqz v1, :cond_204done",
+      "",
+      "    iget v1, v1, Leho;->a:I",
+      "",
+      "    const/16 v2, 0xcc",
+      "",
+      "    if-ne v1, v2, :cond_204done",
+      "",
+      "    iget-object v1, p0, Lhxu;->b:Lsxu;",
+      "",
+      "    const-string/jumbo p1, \"not_modified\"",
+      "",
+      "    invoke-interface {v1, p1}, Lsxu;->a(Ljava/lang/String;)V",
+      "",
+      "    return-void",
+      "",
+      "    :cond_204done"
+     ]
     }
    ]
   }
