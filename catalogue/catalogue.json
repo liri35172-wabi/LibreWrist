@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "serial": 72,
+ "serial": 73,
  "minAppVersion": 45,
  "inputs": [
   {
@@ -339,7 +339,22 @@
     ]
    },
    "inject": {}
-  }
+  },
+   "test12": {
+    "description": "Test12: test11 base (decoded renamed tree) plus vitals backfill window (Ltmu;.i generation start widened by 28 days so historical nights regenerate after the jp00 representative fix, since no historical generation trigger fires in the renamed app).",
+    "families": {
+     "shealth-phone": [
+      "shealth-res-webp-v72",
+      "shealth-region-network-country",
+      "shealth-region-country-lookup",
+      "shealth-region-video-error-succeed",
+      "shealth-region-video-pfi-provider",
+      "shealth-vitals-representative-pkg",
+      "shealth-vitals-backfill-window"
+     ]
+    },
+    "inject": {}
+   }
  },
  "patterns": {
   "generic-manufacturer-check": {
@@ -5672,7 +5687,49 @@
      ]
     }
    ]
-  }
+  },
+   "shealth-vitals-backfill-window": {
+    "families": [
+     "shealth-phone"
+    ],
+    "title": "Samsung Health vitals generation backfill window (test12 minimal)",
+    "description": "VitalsDataGenerateHelper.generateVitalsData (Ltmu;.i) enqueued VitalsDataGenerationWorker only for the caller's range, which in the renamed app degenerates to [todayUTC, todayUTC]: the wearable DATA_UPDATED broadcasts that drive sleep analysis and the oldest-wakeup range cannot reach the exported=false renamed receivers, cloud-import branches never enqueue generation, and the detail view-model only enqueues when the viewed day is today. Historical nights therefore never regenerated after the jp00 representative fix (test11), so vitals.daily stays empty and no seven-night points appear. Widen the start by 28 days (0x90321000L, the same window the per-date analyzer loads) inside this single enqueue helper so every caller backfills; per-date nulls are safe and regeneration is idempotent. Uses a fresh wide pair (new v2/v3 via .locals 3->4); live-register checked CLEAN against the built classes5.dex. Not yet verified on a real device.",
+    "optional": true,
+    "ops": [
+     {
+      "op": "replaceInClass",
+      "className": "tmu",
+      "count": 1,
+      "old": [
+       ".method public static i(Landroid/content/Context;JJ)V",
+       "    .locals 3"
+      ],
+      "new": [
+       ".method public static i(Landroid/content/Context;JJ)V",
+       "    .locals 4"
+      ]
+     },
+     {
+      "op": "replaceInClass",
+      "className": "tmu",
+      "count": 1,
+      "old": [
+       "    sget-object v0, Lab90;->a:Ljava/lang/Boolean;",
+       "",
+       "    new-instance v0, Ljava/util/LinkedHashMap;"
+      ],
+      "new": [
+       "    sget-object v0, Lab90;->a:Ljava/lang/Boolean;",
+       "",
+       "    const-wide v2, 0x90321000L",
+       "",
+       "    sub-long/2addr p1, v2",
+       "",
+       "    new-instance v0, Ljava/util/LinkedHashMap;"
+      ]
+     }
+    ]
+   }
  },
  "outputs": [
   {
